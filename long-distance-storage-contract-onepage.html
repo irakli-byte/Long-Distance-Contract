@@ -58,6 +58,13 @@
   .prefix input{padding-left:27px}
   .calc{background:var(--soft);border:1.5px dashed var(--accent);border-radius:12px;padding:12px 13px;font-size:16px;
     color:var(--blue);font-weight:800;min-height:48px;display:flex;align-items:center}
+  .totalsBox{margin-top:16px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+  .totalsBox .trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+  .totalsBox .trow b{font-size:19px;color:var(--navy)}
+  .totalsBox .trow.due{background:#eaf5fc}
+  .totalsBox .trow.due b{color:var(--accent2)}
+  .totalsBox .trow small{font-weight:400;color:var(--muted);font-size:12px}
+  .totalsBox .bd{padding:11px 16px;font-size:12px;color:var(--muted);line-height:1.7;background:#fafcfe}
   #rentedBox{display:none;margin-top:14px;padding:14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
   #rentedBox.show{display:block}
 
@@ -207,8 +214,13 @@
           <div class="field"><label>Packing Estimate</label><div class="prefix"><span>$</span><input id="packingEstimate" inputmode="decimal" placeholder="162"></div></div>
           <div class="field"><label>Discount</label><div class="prefix"><span>$</span><input id="discount" inputmode="decimal" placeholder="50"></div></div>
           <div class="field"><label>Deposit</label><div class="prefix"><span>$</span><input id="deposit" inputmode="decimal" placeholder="100"></div></div>
-          <div class="field"><label>Grand Total by Cash</label><div class="prefix"><span>$</span><input id="grandCash" inputmode="decimal" placeholder="2797"></div></div>
-          <div class="field"><label>Grand Total by Card</label><div class="prefix"><span>$</span><input id="grandCard" inputmode="decimal" placeholder="3559"></div></div>
+        </div>
+        <div class="totalsBox">
+          <div class="trow"><span>Grand Total — Cash</span><b id="gtCash">$0.00</b></div>
+          <div class="trow"><span>Grand Total — Card</span><b id="gtCard">$0.00</b></div>
+          <div class="trow due"><span>Balance Due — Cash <small>(after deposit)</small></span><b id="balCash">$0.00</b></div>
+          <div class="trow due"><span>Balance Due — Card <small>(after deposit)</small></span><b id="balCard">$0.00</b></div>
+          <div class="bd" id="bd"></div>
         </div>
       </div>
 
@@ -296,6 +308,8 @@
   var val=function(id){var e=$(id);return e?String(e.value).trim():"";};
   var num=function(id){var v=parseFloat(val(id));return isNaN(v)?0:v;};
   var money=function(n){return "$"+(Math.round(n*100)/100).toFixed(2);};
+  var fmt=function(n){n=Number(n)||0;return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});};
+  var PRICE={transportCash:0,transportCard:0,storage:0,grandCash:0,grandCard:0,balanceCash:0,balanceCard:0};
   var today=new Date();
   var dstr=today.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
   var LS={get:function(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
@@ -304,11 +318,26 @@
     "pickupDate","bedrooms","actTime","tripDays","source","bulky","mfh","storageType","unit","firstMonthFree",
     "rentedAddr","storageRate","storageCF","upfrontPayments","feeOnSpot","freeEnds","fad","deliveryTimeFrame",
     "delType","crewPickup","crewDelivery","foreman","carrier","carrierRate","totalCF","cashPerCF","cardPerCF",
-    "packingEstimate","discount","deposit","grandCash","grandCard","notes","custSignName","repSignName"];
+    "packingEstimate","discount","deposit","notes","custSignName","repSignName"];
 
   $("storageType").addEventListener("change",function(){$("rentedBox").classList.toggle("show",this.value==="rented");});
-  function recalcStorage(){$("monthlyFee").textContent=money(num("storageRate")*num("storageCF"));}
+  function recalcStorage(){$("monthlyFee").textContent=money(num("storageRate")*num("storageCF"));recalcPricing();}
   ["storageRate","storageCF"].forEach(function(id){$(id).addEventListener("input",recalcStorage);});
+  function recalcPricing(){
+    var cf=num("totalCF"),pack=num("packingEstimate"),disc=num("discount"),dep=num("deposit");
+    var storage=num("storageRate")*num("storageCF");
+    PRICE.transportCash=num("cashPerCF")*cf;PRICE.transportCard=num("cardPerCF")*cf;PRICE.storage=storage;
+    PRICE.grandCash=PRICE.transportCash+pack-disc+storage;PRICE.grandCard=PRICE.transportCard+pack-disc+storage;
+    PRICE.balanceCash=PRICE.grandCash-dep;PRICE.balanceCard=PRICE.grandCard-dep;
+    if($("gtCash"))$("gtCash").textContent=fmt(PRICE.grandCash);
+    if($("gtCard"))$("gtCard").textContent=fmt(PRICE.grandCard);
+    if($("balCash"))$("balCash").textContent=fmt(PRICE.balanceCash);
+    if($("balCard"))$("balCard").textContent=fmt(PRICE.balanceCard);
+    if($("bd"))$("bd").innerHTML="Transport (rate × "+(val("totalCF")||"0")+" CF): Cash "+fmt(PRICE.transportCash)+" · Card "+fmt(PRICE.transportCard)+
+      "<br>+ Packing "+fmt(pack)+" &nbsp; − Discount "+fmt(disc)+" &nbsp; + First-month storage "+fmt(storage)+
+      "<br>− Deposit "+fmt(dep)+" → Balance Due";
+  }
+  ["totalCF","cashPerCF","cardPerCF","packingEstimate","discount","deposit"].forEach(function(id){$(id).addEventListener("input",recalcPricing);});
 
   function addRow(listId,name,qty){
     var c=$(listId),row=document.createElement("div");row.className="invRow";
@@ -386,7 +415,8 @@
     L.push("Total CF: "+(val("totalCF")||"0"));L.push("Cash Price per CF: $ "+(val("cashPerCF")||"0"));
     L.push("Card Price per CF: $ "+(val("cardPerCF")||"0"));L.push("Packing Estimate: $ "+(val("packingEstimate")||"0"));
     L.push("Discount: $ "+(val("discount")||"0"));L.push("Deposit: $ "+(val("deposit")||"0"));
-    L.push("Grand Total by Cash: $ "+(val("grandCash")||"0"));L.push("Grand Total by Card: $ "+(val("grandCard")||"0"));
+    L.push("Grand Total by Cash: "+fmt(PRICE.grandCash));L.push("Grand Total by Card: "+fmt(PRICE.grandCard));
+    L.push("Balance Due (Cash): "+fmt(PRICE.balanceCash));L.push("Balance Due (Card): "+fmt(PRICE.balanceCard));
     L.push("FAD (First Available Date): "+(val("fad")||"—"));L.push("Delivery Time Frame: "+(val("deliveryTimeFrame")||"0"));
     L.push("Crew Size at Pickup: "+(val("crewPickup")||"0"));L.push("Crew Size at Delivery: "+(val("crewDelivery")||"0"));
     if(val("foreman"))L.push("Foreman: "+val("foreman"));
@@ -429,7 +459,7 @@
     h("Move & Pricing");rw("Pickup date",val("pickupDate"));rw("ACT Time",val("actTime"));rw("Trip Days",val("tripDays"));
     rw("Total CF",val("totalCF"));rw("Cash / CF",val("cashPerCF")?"$"+val("cashPerCF"):"");rw("Card / CF",val("cardPerCF")?"$"+val("cardPerCF"):"");
     rw("Packing Estimate",val("packingEstimate")?"$"+val("packingEstimate"):"");rw("Discount",val("discount")?"$"+val("discount"):"");
-    rw("Deposit",val("deposit")?"$"+val("deposit"):"");rw("Grand Total (Cash)",val("grandCash")?"$"+val("grandCash"):"");rw("Grand Total (Card)",val("grandCard")?"$"+val("grandCard"):"");
+    rw("Deposit",val("deposit")?"$"+val("deposit"):"");rw("Grand Total (Cash)",fmt(PRICE.grandCash));rw("Grand Total (Card)",fmt(PRICE.grandCard));rw("Balance Due (Cash)",fmt(PRICE.balanceCash));rw("Balance Due (Card)",fmt(PRICE.balanceCard));
     h("Storage");rw("Location",storageText());rw("Unit",val("unit"));rw("First month free",val("firstMonthFree"));
     rw("Price / CF",val("storageRate")?"$"+val("storageRate"):"");rw("Estimated CF",val("storageCF"));rw("Monthly Fee",$("monthlyFee").textContent);
     rw("Upfront Payments",val("upfrontPayments"));rw("Fee on Spot",val("feeOnSpot")?"$"+val("feeOnSpot"):"");
@@ -475,7 +505,7 @@
       fd.append("access_key",key);fd.append("subject",subject);fd.append("from_name",s.from||"Zip to Zip — LD Storage");
       if(val("custEmail"))fd.append("replyto",val("custEmail"));fd.append("message",body);
       fd.append("Customer",val("custName"));fd.append("Job Code",val("jobCode"));fd.append("Route",(val("origState")||"?")+"-"+(val("destState")||"?"));
-      fd.append("Grand Total Cash",val("grandCash"));fd.append("Grand Total Card",val("grandCard"));fd.append("Total Inventory",$("totInv").textContent);fd.append("botcheck","");
+      fd.append("Grand Total Cash",fmt(PRICE.grandCash));fd.append("Grand Total Card",fmt(PRICE.grandCard));fd.append("Balance Due Cash",fmt(PRICE.balanceCash));fd.append("Balance Due Card",fmt(PRICE.balanceCard));fd.append("Total Inventory",$("totInv").textContent);fd.append("botcheck","");
       if(withAttach&&pdf)fd.append("attachment",pdf,"LD-Storage-"+(val("custName")||"Contract").replace(/[^a-z0-9]+/gi,"_")+".pdf");
       return fetch("https://api.web3forms.com/submit",{method:"POST",body:fd}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});});}
     post(true).then(function(res){
@@ -501,7 +531,7 @@
 
   function loadSample(){var set=function(id,v){if($(id))$(id).value=v;};
     set("actTime","2");set("tripDays","0");set("totalCF","257");set("cashPerCF","9.74");set("cardPerCF","12.17");
-    set("packingEstimate","162");set("discount","50");set("deposit","100");set("grandCash","2797");set("grandCard","3559");
+    set("packingEstimate","162");set("discount","50");set("deposit","100");
     set("fad","2026-08-20");set("deliveryTimeFrame","0");set("crewPickup","2");set("crewDelivery","2");
     $("firstMonthFree").value="YES";set("storageRate","0.70");set("storageCF","260");set("upfrontPayments","0");set("feeOnSpot","0.00");
     $("furnList").innerHTML="";$("boxList").innerHTML="";$("packList").innerHTML="";

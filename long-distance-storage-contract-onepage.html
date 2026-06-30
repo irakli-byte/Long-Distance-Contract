@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LD Storage (1-page)">
+<meta name="theme-color" content="#0b2545">
+<link id="appleIcon" rel="apple-touch-icon" href="">
+<title>LD Storage Contract — One Page — Zip to Zip Moving</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{--navy:#0b2545;--blue:#13476b;--accent:#1d7fc0;--accent2:#0f9d58;--amber:#e0a92e;
+    --bg:#e9eef3;--card:#fff;--line:#d6dee6;--muted:#5a6b7b;--red:#c0392b;--soft:#f4f8fb;
+    --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:#152a3d;line-height:1.45;-webkit-text-size-adjust:100%}
+
+  .topbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;
+    padding:calc(10px + var(--safe-t)) 14px 10px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(11,37,69,.25)}
+  .topbar .title{flex:1;min-width:0}
+  .topbar .title b{display:block;font-size:16px;font-weight:800;letter-spacing:.3px}
+  .topbar .title small{font-size:11.5px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .topbar .z{background:#fff;color:var(--navy);border-radius:7px;padding:1px 7px;font-weight:800;font-size:14px}
+  .topbar .iconbtn{width:42px;height:42px;border-radius:11px;border:none;background:rgba(255,255,255,.14);color:#fff;
+    font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .topbar .iconbtn:active{background:rgba(255,255,255,.28)}
+
+  .toolrow{max-width:920px;margin:12px auto 0;padding:0 14px;display:flex;gap:10px;justify-content:flex-end}
+  .toolrow button{background:#fff;border:1.5px solid var(--line);color:var(--blue);border-radius:10px;padding:9px 13px;
+    font-size:13px;font-weight:700;cursor:pointer}
+  .toolrow button:active{background:#eef3f8}
+
+  .content{max-width:920px;width:100%;margin:0 auto;padding:14px 14px 130px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;margin-top:16px;
+    box-shadow:0 2px 10px rgba(11,37,69,.05)}
+  .card h2{margin:0 0 3px;font-size:17px;color:var(--navy);display:flex;align-items:center;gap:10px}
+  .card h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;
+    align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none}
+  .card h2 .tag{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:3px 9px;border-radius:20px;margin-left:auto}
+  .tag.internal{background:#fde9c8;color:#9a6212}.tag.customer{background:#d8efe2;color:#0c6b41}
+  .card .hint{color:var(--muted);font-size:13px;margin:6px 0 16px 36px}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 16px}
+  .grid.three{grid-template-columns:repeat(3,1fr)}
+  .field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+  label{font-size:13px;font-weight:600;color:#33485c}label .opt{font-weight:400;color:var(--muted)}
+  input,select,textarea{font-family:inherit;font-size:16px;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;
+    background:#fff;color:#152a3d;width:100%;min-height:48px;transition:border .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(29,127,192,.14)}
+  textarea{resize:vertical;min-height:80px}
+  select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235a6b7b' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+  .prefix{position:relative}.prefix span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px}
+  .prefix input{padding-left:27px}
+  .calc{background:var(--soft);border:1.5px dashed var(--accent);border-radius:12px;padding:12px 13px;font-size:16px;
+    color:var(--blue);font-weight:800;min-height:48px;display:flex;align-items:center}
+  #rentedBox{display:none;margin-top:14px;padding:14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+  #rentedBox.show{display:block}
+
+  .invTotals{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .invTotals .pill{flex:1;min-width:150px;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:14px;padding:14px 16px;text-align:center}
+  .invTotals .pill small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.82}
+  .invTotals .pill b{font-size:27px}
+  h4{margin:18px 0 8px;font-size:14.5px;color:var(--navy);display:flex;align-items:center;gap:8px}
+  h4 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}h4 .dot.green{background:var(--accent2)}h4 .dot.amber{background:var(--amber)}
+  .invHead{display:grid;grid-template-columns:1fr 78px 44px;gap:8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px;padding:0 2px}
+  .invRow{display:grid;grid-template-columns:1fr 78px 44px;gap:8px;margin-bottom:8px}
+  .invRow .itemQty{text-align:center}
+  .rm{background:#fde7e3;color:var(--red);border:none;border-radius:11px;font-size:17px;font-weight:700;cursor:pointer;min-height:48px}
+  .rm:active{background:#f7c9c0}
+  .btn-add{background:#eaf1f7;color:var(--blue);border:none;font-size:14px;font-weight:700;padding:12px 14px;border-radius:12px;margin-top:4px;cursor:pointer;width:100%}
+  .btn-add:active{background:#dbe7f1}
+
+  .terms{font-size:13px;color:#2c3e50;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fcfdfe;-webkit-overflow-scrolling:touch}
+  .terms h3{font-size:13.5px;margin:13px 0 3px;color:var(--navy)}.terms h3:first-child{margin-top:0}.terms p{margin:4px 0}
+  .ack{background:#fff7e6;border:1.5px solid #f0c97a;border-radius:12px;padding:14px;margin:14px 0;font-size:14px;display:flex;gap:11px;align-items:flex-start;cursor:pointer}
+  .ack input{width:24px;height:24px;min-height:0;flex:none;margin-top:1px}
+  .sigCanvasBox{position:relative;border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+  .sigCanvasBox canvas{display:block;width:100%;height:170px;touch-action:none}
+  .sigCanvasBox .ph{position:absolute;left:14px;bottom:10px;color:#b7c2cd;font-size:13px;pointer-events:none}
+  .sigClear{position:absolute;top:8px;right:8px;background:#f0f3f6;border:none;border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+
+  .actionbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.98);border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + var(--safe-b));backdrop-filter:blur(8px)}
+  .actionbar .inner{max-width:920px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{font-family:inherit;font-size:15px;font-weight:800;padding:13px 18px;border-radius:13px;border:none;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:#fff}.btn-green{background:var(--accent2);color:#fff}
+  .btn-ghost{background:#eaf1f7;color:var(--blue)}.btn-line{background:#fff;color:var(--blue);border:1.5px solid var(--line)}
+  .btn.block{width:100%}.btn[disabled]{opacity:.4;pointer-events:none}
+  .sendWrap{flex:1;min-width:200px;display:flex;gap:10px}.sendWrap .btn{flex:1}
+
+  .scrim{position:fixed;inset:0;background:rgba(7,20,35,.45);z-index:60;opacity:0;pointer-events:none;transition:.2s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-radius:20px 20px 0 0;transform:translateY(104%);
+    transition:.25s;max-height:90vh;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.2);padding-bottom:calc(18px + var(--safe-b))}
+  .sheet.show{transform:none}
+  .dh{padding:calc(16px + var(--safe-t)) 18px 14px;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;display:flex;align-items:center;justify-content:space-between}
+  .dh b{font-size:17px}.dh .x{background:rgba(255,255,255,.18);border:none;color:#fff;width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+  .sheet h3{margin:0;padding:16px 16px 0}.sheet .field{margin-bottom:14px;padding:0 16px}
+  .note{font-size:12.5px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 16px 14px}.note b{color:var(--navy)}
+
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:13px 22px;
+    border-radius:30px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:90;box-shadow:0 8px 26px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .footnote{font-size:11.5px;color:var(--muted);margin-top:14px;text-align:center}
+
+  @media (max-width:560px){.grid,.grid.three{grid-template-columns:1fr}.sendWrap{width:100%}}
+  @media print{.topbar,.toolrow,.actionbar,.toast,.scrim,.sheet,.btn-add,.rm,.sigClear,.no-print{display:none!important}
+    .content{padding:0;max-width:100%}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}.terms{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title"><b><span class="z">ZIP</span> Long Distance Storage</b><small id="subTitle">One-page contract</small></div>
+    <button class="iconbtn" id="settingsBtn" title="Settings">⚙</button>
+  </div>
+
+  <div class="toolrow no-print">
+    <button id="sampleBtn">Load sample</button>
+    <button id="clearBtn">Clear</button>
+  </div>
+
+  <div class="content">
+    <form id="contract" autocomplete="off">
+
+      <div class="card">
+        <h2><span class="num">1</span> Customer Information <span class="tag internal">Internal</span></h2>
+        <div class="grid">
+          <div class="field full"><label>Customer full name</label><input id="custName" placeholder="e.g. Colleen Brink"></div>
+          <div class="field"><label>Phone</label><input id="custPhone" type="tel" inputmode="tel" placeholder="(555) 555-5555"></div>
+          <div class="field"><label>Email</label><input id="custEmail" type="email" inputmode="email" placeholder="customer@email.com"></div>
+          <div class="field full"><label>Origin (pickup) address</label><input id="originAddr" placeholder="Street, City, State, ZIP"></div>
+          <div class="field full"><label>Destination address <span class="opt">— if known</span></label><input id="destAddr" placeholder="Street, City, State, ZIP — or 'TBD'"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">2</span> Move &amp; Route <span class="tag internal">Internal</span></h2>
+        <div class="grid three">
+          <div class="field"><label>Origin state</label><input id="origState" maxlength="2" placeholder="PA" style="text-transform:uppercase"></div>
+          <div class="field"><label>Destination state</label><input id="destState" maxlength="2" placeholder="SC" style="text-transform:uppercase"></div>
+          <div class="field"><label>Job Code</label><input id="jobCode" placeholder="LD2-0328"></div>
+          <div class="field"><label>Request #</label><input id="reqNum" inputmode="numeric" placeholder="74790"></div>
+          <div class="field"><label>Pickup / load date</label><input id="pickupDate" type="date"></div>
+          <div class="field"><label>Bedrooms</label><input id="bedrooms" inputmode="numeric" placeholder="2"></div>
+          <div class="field"><label>ACT Time</label><input id="actTime" inputmode="decimal" placeholder="2"></div>
+          <div class="field"><label>Estimated Trip Days</label><input id="tripDays" inputmode="numeric" placeholder="0"></div>
+          <div class="field"><label>Lead source</label><input id="source" placeholder="Google, Angi, Yelp…"></div>
+          <div class="field"><label>Bulky item?</label><select id="bulky"><option value="">—</option><option>No</option><option>Yes</option></select></div>
+          <div class="field"><label>MFH?</label><select id="mfh"><option value="">—</option><option>No</option><option>Yes</option></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">3</span> Storage <span class="tag internal">Internal</span></h2>
+        <div class="grid">
+          <div class="field full"><label>Storage location</label>
+            <select id="storageType">
+              <option value="">— Select —</option>
+              <option value="Our Storage – PA | 7000 Lindbergh Blvd, Philadelphia, PA 19153">Our Storage – PA (7000 Lindbergh Blvd, Philadelphia, PA 19153)</option>
+              <option value="Our Storage – CT">Our Storage – CT</option>
+              <option value="In our trailer">In our trailer</option>
+              <option value="rented">Rented public storage (enter address)</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field"><label>Unit #</label><input id="unit" placeholder="0455 / A217"></div>
+          <div class="field"><label>First month free?</label><select id="firstMonthFree"><option>YES</option><option>NO</option></select></div>
+        </div>
+        <div id="rentedBox"><div class="grid"><div class="field full"><label>Rented storage facility address</label><input id="rentedAddr" placeholder="1515 Washington Ave, Neptune City, NJ 07753"></div></div></div>
+        <div class="grid three" style="margin-top:14px">
+          <div class="field"><label>Storage Price per CF</label><div class="prefix"><span>$</span><input id="storageRate" inputmode="decimal" placeholder="0.70"></div></div>
+          <div class="field"><label>Storage Estimated CF</label><input id="storageCF" inputmode="numeric" placeholder="260"></div>
+          <div class="field"><label>Estimated Monthly Fee <span class="opt">(auto)</span></label><div class="calc" id="monthlyFee">$0.00</div></div>
+          <div class="field"><label># Storage Upfront Payments</label><input id="upfrontPayments" inputmode="numeric" placeholder="0"></div>
+          <div class="field"><label>Fee on Spot</label><div class="prefix"><span>$</span><input id="feeOnSpot" inputmode="decimal" placeholder="0.00"></div></div>
+          <div class="field"><label>Free storage ends</label><input id="freeEnds" type="date"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">4</span> Delivery, Carrier &amp; Crew <span class="tag internal">Internal</span></h2>
+        <div class="grid three">
+          <div class="field"><label>FAD (First Available Date)</label><input id="fad" type="date"></div>
+          <div class="field"><label>Delivery Time Frame <span class="opt">(days)</span></label><input id="deliveryTimeFrame" inputmode="numeric" placeholder="0"></div>
+          <div class="field"><label>Delivery type</label><select id="delType"><option value="">—</option><option>Straight Delivery</option><option>Regular Delivery</option><option>Time Frame Delivery</option></select></div>
+          <div class="field"><label>Crew Size at Pickup</label><input id="crewPickup" inputmode="numeric" placeholder="2"></div>
+          <div class="field"><label>Crew Size at Delivery</label><input id="crewDelivery" inputmode="numeric" placeholder="2"></div>
+          <div class="field"><label>Foreman</label><input id="foreman" placeholder="Berucha, Zaza, Oto…"></div>
+          <div class="field"><label>Carrier</label><input id="carrier" placeholder="David, Vitally, Saba…"></div>
+          <div class="field"><label>Carrier rate <span class="opt">($/CF)</span></label><div class="prefix"><span>$</span><input id="carrierRate" inputmode="decimal" placeholder="2.50"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">5</span> Pricing &amp; Payment <span class="tag internal">Internal</span></h2>
+        <div class="grid three">
+          <div class="field"><label>Total CF</label><input id="totalCF" inputmode="numeric" placeholder="257"></div>
+          <div class="field"><label>Cash Price per CF</label><div class="prefix"><span>$</span><input id="cashPerCF" inputmode="decimal" placeholder="9.74"></div></div>
+          <div class="field"><label>Card Price per CF</label><div class="prefix"><span>$</span><input id="cardPerCF" inputmode="decimal" placeholder="12.17"></div></div>
+          <div class="field"><label>Packing Estimate</label><div class="prefix"><span>$</span><input id="packingEstimate" inputmode="decimal" placeholder="162"></div></div>
+          <div class="field"><label>Discount</label><div class="prefix"><span>$</span><input id="discount" inputmode="decimal" placeholder="50"></div></div>
+          <div class="field"><label>Deposit</label><div class="prefix"><span>$</span><input id="deposit" inputmode="decimal" placeholder="100"></div></div>
+          <div class="field"><label>Grand Total by Cash</label><div class="prefix"><span>$</span><input id="grandCash" inputmode="decimal" placeholder="2797"></div></div>
+          <div class="field"><label>Grand Total by Card</label><div class="prefix"><span>$</span><input id="grandCard" inputmode="decimal" placeholder="3559"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">6</span> Inventory &amp; Packing <span class="tag internal">Internal</span></h2>
+        <div class="invTotals">
+          <div class="pill"><small>Total Inventory</small><b id="totInv">0</b></div>
+          <div class="pill"><small>Furniture / Items</small><b id="totFurn">0</b></div>
+          <div class="pill"><small>Boxes / Totes</small><b id="totBox">0</b></div>
+        </div>
+        <h4><span class="dot"></span> Furniture / Items</h4>
+        <div class="invHead"><span>Item</span><span style="text-align:center">Qty</span><span></span></div>
+        <div id="furnList"></div>
+        <button type="button" class="btn-add" data-add="furn">+ Add furniture / item</button>
+        <h4><span class="dot green"></span> Boxes / Totes</h4>
+        <div class="invHead"><span>Item</span><span style="text-align:center">Qty</span><span></span></div>
+        <div id="boxList"></div>
+        <button type="button" class="btn-add" data-add="box">+ Add box / tote</button>
+        <h4><span class="dot amber"></span> Packing Material List</h4>
+        <div class="invHead"><span>Material</span><span style="text-align:center">Qty</span><span></span></div>
+        <div id="packList"></div>
+        <button type="button" class="btn-add" data-add="pack">+ Add packing material</button>
+        <div class="field full" style="margin-top:16px"><label>Notes / special handling</label>
+          <textarea id="notes" placeholder="Special items, photo IMG references, handling notes…"></textarea></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">7</span> Terms &amp; Signatures <span class="tag customer">Customer</span></h2>
+        <div class="terms" id="termsText">
+          <h3>1. Storage Services</h3><p>Zip to Zip Moving Inc. ("Company") agrees to store the household goods and personal property ("Goods") listed in this contract's inventory on behalf of the customer named above ("Customer") at the storage location in Section 3.</p>
+          <h3>2. Storage Period &amp; Fees</h3><p>If "first month free" is YES, the first month is at no charge. Thereafter, storage fees accrue monthly (or any part of a month) at the Estimated Monthly Fee in Section 3, billed in advance and due the same day each calendar month.</p>
+          <h3>3. Payment</h3><p>All outstanding storage, transport, and packing charges must be paid in full before the Goods are released for delivery. The Grand Total differs for cash vs. card as stated in Section 5. Any deposit is applied to the final balance.</p>
+          <h3>4. Delivery</h3><p>Delivery is scheduled on or after the First Available Date (FAD). For Time Frame Delivery, the Company delivers within the stated business-day window after the Customer requests delivery and confirms the destination address.</p>
+          <h3>5. Liability &amp; Valuation</h3><p>Unless additional valuation coverage is purchased in writing, liability for loss or damage is limited to the standard released value of $0.60 per pound per article, per applicable tariffs. The Company is not liable for particle-board furniture, items not packed by the Company, or normal wear during storage.</p>
+          <h3>6. Prohibited Items</h3><p>No hazardous, flammable, perishable, illegal, or living items, cash, jewelry, or irreplaceable documents may be stored.</p>
+          <h3>7. Lien for Unpaid Charges</h3><p>The Goods are subject to a lien for unpaid charges. If unpaid, the Company may, after written notice and as permitted by law, sell the Goods to satisfy the amount owed.</p>
+          <h3>8. Insurance</h3><p>The Customer is encouraged to insure the full value of the Goods. Released-value protection is not full-value insurance.</p>
+          <h3>9. Entire Agreement</h3><p>This contract, with the inventory and bill of lading, is the entire agreement and may only be modified in writing.</p>
+        </div>
+        <label class="ack"><input type="checkbox" id="ackBox"><span>I, the Customer, have read and agree to the Storage Terms &amp; Conditions above, and confirm the inventory, job, and storage details are correct.</span></label>
+        <div class="grid">
+          <div>
+            <label>Customer signature</label>
+            <div class="sigCanvasBox"><canvas id="canvasCust"></canvas><span class="ph" id="phCust">✍️ Sign here with your finger</span><button type="button" class="sigClear" data-clear="canvasCust">Clear</button></div>
+            <div class="field" style="margin-top:10px"><label>Customer printed name</label><input id="custSignName" placeholder="Full legal name"></div>
+          </div>
+          <div>
+            <label>Company representative</label>
+            <div class="sigCanvasBox"><canvas id="canvasRep"></canvas><span class="ph" id="phRep">✍️ Representative signs here</span><button type="button" class="sigClear" data-clear="canvasRep">Clear</button></div>
+            <div class="field" style="margin-top:10px"><label>Representative name</label><input id="repSignName" placeholder="Zip to Zip representative"></div>
+          </div>
+        </div>
+        <p class="footnote">Terms are a starting template — have your attorney review before customer use.</p>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="actionbar">
+    <div class="inner">
+      <button type="button" class="btn btn-ghost" id="copyBtn">📋 Copy</button>
+      <button type="button" class="btn btn-line" id="pdfBtn">📄 PDF</button>
+      <button type="button" class="btn btn-line" id="printBtn">🖨️ Print</button>
+      <div class="sendWrap"><button type="button" class="btn btn-green" id="sendBtn">✉️ Send contract email</button></div>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="settings">
+    <div class="dh"><b>Settings</b><button class="x" data-close>✕</button></div>
+    <h3>Email sending (Web3Forms)</h3>
+    <p class="note">Get a free access key at <b>web3forms.com</b> (just enter your email). Paste it below — submissions are emailed to that address. <b>PDF attachments require Web3Forms PRO</b>; on the free plan the email still includes the full summary and the PDF downloads to this device.</p>
+    <div class="field"><label>Web3Forms Access Key</label><input id="setKey" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
+    <div class="field"><label>Sender name (from)</label><input id="setFrom" placeholder="Zip to Zip — LD Storage"></div>
+    <div class="field"><label>Team email <span class="opt">(reply-to / mailto fallback)</span></label><input id="setTeam" type="email" placeholder="storage@ziptozipmoving.com"></div>
+    <div class="field"><button type="button" class="btn btn-green block" id="saveSettings">Save settings</button></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var val=function(id){var e=$(id);return e?String(e.value).trim():"";};
+  var num=function(id){var v=parseFloat(val(id));return isNaN(v)?0:v;};
+  var money=function(n){return "$"+(Math.round(n*100)/100).toFixed(2);};
+  var today=new Date();
+  var dstr=today.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+  var LS={get:function(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
+    set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+  var FIELDS=["custName","custPhone","custEmail","originAddr","destAddr","origState","destState","jobCode","reqNum",
+    "pickupDate","bedrooms","actTime","tripDays","source","bulky","mfh","storageType","unit","firstMonthFree",
+    "rentedAddr","storageRate","storageCF","upfrontPayments","feeOnSpot","freeEnds","fad","deliveryTimeFrame",
+    "delType","crewPickup","crewDelivery","foreman","carrier","carrierRate","totalCF","cashPerCF","cardPerCF",
+    "packingEstimate","discount","deposit","grandCash","grandCard","notes","custSignName","repSignName"];
+
+  $("storageType").addEventListener("change",function(){$("rentedBox").classList.toggle("show",this.value==="rented");});
+  function recalcStorage(){$("monthlyFee").textContent=money(num("storageRate")*num("storageCF"));}
+  ["storageRate","storageCF"].forEach(function(id){$(id).addEventListener("input",recalcStorage);});
+
+  function addRow(listId,name,qty){
+    var c=$(listId),row=document.createElement("div");row.className="invRow";
+    var n=document.createElement("input");n.className="itemName";n.placeholder="Item name";n.value=name||"";
+    var q=document.createElement("input");q.className="itemQty";q.inputMode="numeric";q.value=(qty!==undefined&&qty!==null&&qty!=="")?qty:"";
+    var b=document.createElement("button");b.type="button";b.className="rm";b.textContent="✕";
+    b.addEventListener("click",function(){row.parentNode.removeChild(row);recomputeInv();autosave();});
+    row.appendChild(n);row.appendChild(q);row.appendChild(b);c.appendChild(row);return row;
+  }
+  function listTotal(listId){var t=0;$(listId).querySelectorAll(".invRow").forEach(function(r){
+    var nm=r.querySelector(".itemName").value.trim();var q=parseFloat(r.querySelector(".itemQty").value);
+    if(nm&&!isNaN(q))t+=q;});return t;}
+  function recomputeInv(){var f=listTotal("furnList"),b=listTotal("boxList");
+    $("totFurn").textContent=f;$("totBox").textContent=b;$("totInv").textContent=f+b;}
+  ["furnList","boxList"].forEach(function(id){$(id).addEventListener("input",recomputeInv);});
+  document.querySelectorAll(".btn-add").forEach(function(btn){
+    btn.addEventListener("click",function(){var map={furn:"furnList",box:"boxList",pack:"packList"};
+      var row=addRow(map[btn.getAttribute("data-add")],"",btn.getAttribute("data-add")==="pack"?"1":"");
+      row.querySelector(".itemName").focus();recomputeInv();autosave();});
+  });
+  function readList(listId){var out=[];$(listId).querySelectorAll(".invRow").forEach(function(r){
+    var nm=r.querySelector(".itemName").value.trim();var q=r.querySelector(".itemQty").value.trim();
+    if(nm)out.push({name:nm,qty:q||"0"});});return out;}
+
+  function setupPad(canvasId,phId){
+    var c=$(canvasId),ph=$(phId);var ctx=c.getContext("2d");var drawing=false,dirty=false;
+    function resize(){var rect=c.getBoundingClientRect();var ratio=window.devicePixelRatio||1;var data=dirty?c.toDataURL():null;
+      c.width=Math.max(1,Math.round(rect.width*ratio));c.height=Math.max(1,Math.round(170*ratio));
+      ctx.scale(ratio,ratio);ctx.lineWidth=2.2;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#10233a";
+      if(data){var img=new Image();img.onload=function(){ctx.drawImage(img,0,0,rect.width,170);};img.src=data;}}
+    function pos(e){var r=c.getBoundingClientRect();var t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};}
+    function start(e){e.preventDefault();drawing=true;var p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ph.style.display="none";}
+    function move(e){if(!drawing)return;e.preventDefault();var p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();dirty=true;}
+    function end(){if(drawing){drawing=false;autosave();}}
+    c.addEventListener("pointerdown",start);c.addEventListener("pointermove",move);window.addEventListener("pointerup",end);
+    c.addEventListener("touchstart",start,{passive:false});c.addEventListener("touchmove",move,{passive:false});c.addEventListener("touchend",end);
+    setTimeout(resize,30);window.addEventListener("resize",function(){setTimeout(resize,80);});
+    return{clear:function(){ctx.clearRect(0,0,c.width,c.height);dirty=false;ph.style.display="";},
+      data:function(){return dirty?c.toDataURL("image/png"):"";},
+      load:function(url){if(!url){this.clear();return;}var img=new Image();img.onload=function(){var r=c.getBoundingClientRect();ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,r.width,170);dirty=true;ph.style.display="none";};img.src=url;}};
+  }
+  var padCust,padRep;try{padCust=setupPad("canvasCust","phCust");padRep=setupPad("canvasRep","phRep");}catch(e){}
+  document.querySelectorAll(".sigClear").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-clear");
+    if(id==="canvasCust"&&padCust)padCust.clear();if(id==="canvasRep"&&padRep)padRep.clear();autosave();});});
+
+  function syncSub(){var nm=val("custName"),jc=val("jobCode");
+    $("subTitle").textContent=(nm||jc)?((nm||"Customer")+(jc?" • "+jc:"")):"One-page contract";}
+
+  function getState(){var f={};FIELDS.forEach(function(id){f[id]=val(id);});
+    return{fields:f,ack:$("ackBox").checked,furn:readList("furnList"),box:readList("boxList"),pack:readList("packList"),
+      sigCust:padCust?padCust.data():"",sigRep:padRep?padRep.data():"",savedAt:Date.now()};}
+  function setState(s){if(!s)return;
+    FIELDS.forEach(function(id){if($(id)&&s.fields&&s.fields[id]!==undefined)$(id).value=s.fields[id];});
+    $("ackBox").checked=!!s.ack;$("furnList").innerHTML="";$("boxList").innerHTML="";$("packList").innerHTML="";
+    (s.furn||[]).forEach(function(i){addRow("furnList",i.name,i.qty);});
+    (s.box||[]).forEach(function(i){addRow("boxList",i.name,i.qty);});
+    (s.pack||[]).forEach(function(i){addRow("packList",i.name,i.qty);});
+    if(!(s.furn&&s.furn.length))addRow("furnList","","");if(!(s.box&&s.box.length))addRow("boxList","","");if(!(s.pack&&s.pack.length))addRow("packList","","");
+    if(padCust)padCust.load(s.sigCust||"");if(padRep)padRep.load(s.sigRep||"");
+    $("rentedBox").classList.toggle("show",val("storageType")==="rented");recalcStorage();recomputeInv();syncSub();}
+  var saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(function(){LS.set("zz1_current",getState());syncSub();},400);}
+  $("contract").addEventListener("input",autosave);
+
+  function storageText(){var t=$("storageType").value;if(!t)return"";
+    if(t==="rented"){var a=val("rentedAddr");return"Rented public storage"+(a?" — "+a:"");}return t.replace(" | "," — ");}
+  function buildSummary(){
+    var L=[];var route=(val("origState")||"?")+" → "+(val("destState")||"?");
+    L.push("("+route+") ✈️ "+(val("custName")||"[Customer]"));L.push("— Long Distance Storage Contract —");
+    L.push("Job Code: "+(val("jobCode")||"—")+"   |   Request #: "+(val("reqNum")||"—"));
+    if(val("custPhone")||val("custEmail"))L.push("Contact: "+[val("custPhone"),val("custEmail")].filter(Boolean).join(" / "));
+    if(val("originAddr"))L.push("Origin: "+val("originAddr"));if(val("destAddr"))L.push("Destination: "+val("destAddr"));
+    if(val("pickupDate"))L.push("Pickup: "+val("pickupDate"));
+    var st=storageText();if(st)L.push("Storage Location: "+st+(val("unit")?"  (Unit "+val("unit")+")":""));
+    L.push("");L.push("ACT Time: "+(val("actTime")||"0"));L.push("Estimated Trip Days: "+(val("tripDays")||"0"));
+    L.push("Total CF: "+(val("totalCF")||"0"));L.push("Cash Price per CF: $ "+(val("cashPerCF")||"0"));
+    L.push("Card Price per CF: $ "+(val("cardPerCF")||"0"));L.push("Packing Estimate: $ "+(val("packingEstimate")||"0"));
+    L.push("Discount: $ "+(val("discount")||"0"));L.push("Deposit: $ "+(val("deposit")||"0"));
+    L.push("Grand Total by Cash: $ "+(val("grandCash")||"0"));L.push("Grand Total by Card: $ "+(val("grandCard")||"0"));
+    L.push("FAD (First Available Date): "+(val("fad")||"—"));L.push("Delivery Time Frame: "+(val("deliveryTimeFrame")||"0"));
+    L.push("Crew Size at Pickup: "+(val("crewPickup")||"0"));L.push("Crew Size at Delivery: "+(val("crewDelivery")||"0"));
+    if(val("foreman"))L.push("Foreman: "+val("foreman"));
+    if(val("carrier"))L.push("Carrier: "+val("carrier")+(num("carrierRate")?"  @ $"+val("carrierRate")+"/CF":""));
+    L.push("");L.push("Storage:");L.push("Storage First Month is Free: "+val("firstMonthFree"));
+    L.push("Storage Price per CF: $ "+(val("storageRate")||"0"));L.push("Storage Estimated CF: "+(val("storageCF")||"0"));
+    L.push("Number of Storage Upfront Payments: "+(val("upfrontPayments")||"0"));
+    L.push("Estimated Monthly Fee: "+$("monthlyFee").textContent);L.push("Fee on Spot: $ "+(val("feeOnSpot")||"0.00"));
+    L.push("");var pack=readList("packList");L.push("Packing Material List:");
+    if(pack.length)pack.forEach(function(i){L.push(i.name+": "+i.qty);});else L.push("—");
+    L.push("");L.push("Total Inventory: "+$("totInv").textContent);L.push("Total Furniture/Items: "+$("totFurn").textContent);
+    L.push("Furniture / Items List:");var furn=readList("furnList");
+    if(furn.length)furn.forEach(function(i){L.push(i.name+": "+i.qty);});else L.push("—");
+    L.push("Total Boxes/Totes: "+$("totBox").textContent);L.push("Boxes / Totes List:");var box=readList("boxList");
+    if(box.length)box.forEach(function(i){L.push(i.name+": "+i.qty);});else L.push("—");
+    if(val("notes")){L.push("");L.push("Notes: "+val("notes"));}
+    L.push("");L.push("Customer: "+(val("custSignName")||"[unsigned]")+($("ackBox").checked?"  ✔ terms accepted":"  ✖ terms NOT accepted"));
+    L.push("Representative: "+(val("repSignName")||"—"));L.push("Date: "+dstr);return L.join("\n");
+  }
+
+  function genPDFBlob(){
+    if(!(window.jspdf&&window.jspdf.jsPDF))return null;
+    var doc=new window.jspdf.jsPDF({unit:"pt",format:"letter"});
+    var W=doc.internal.pageSize.getWidth(),M=48,y=0,LH=15;
+    function pageHeader(){doc.setFillColor(11,37,69);doc.rect(0,0,W,64,"F");doc.setTextColor(255);
+      doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("Zip to Zip Moving",M,30);
+      doc.setFontSize(11);doc.setFont("helvetica","normal");doc.text("Long Distance Storage Contract",M,48);
+      doc.setFontSize(10);doc.text("Date: "+dstr,W-M,30,{align:"right"});doc.text("Job Code: "+(val("jobCode")||"—"),W-M,48,{align:"right"});
+      doc.setTextColor(20,30,45);y=88;}
+    function need(h){if(y+h>doc.internal.pageSize.getHeight()-54){doc.addPage();pageHeader();}}
+    function h(t){need(26);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(13,71,107);doc.text(t,M,y);y+=6;
+      doc.setDrawColor(210);doc.line(M,y,W-M,y);y+=14;doc.setTextColor(20,30,45);}
+    function rw(label,value){if(value===""||value===undefined||value===null)return;need(LH);
+      doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(String(label)+":",M,y);doc.setFont("helvetica","normal");
+      var lines=doc.splitTextToSize(String(value),W-M-M-130);doc.text(lines,M+130,y);y+=Math.max(LH,lines.length*LH);}
+    function ln(t){need(LH);doc.setFont("helvetica","normal");doc.setFontSize(10);var lines=doc.splitTextToSize(t,W-M-M);doc.text(lines,M,y);y+=lines.length*LH;}
+    pageHeader();
+    h("Customer");rw("Name",val("custName"));rw("Phone",val("custPhone"));rw("Email",val("custEmail"));
+    rw("Origin",val("originAddr"));rw("Destination",val("destAddr"));rw("Route",(val("origState")||"?")+" → "+(val("destState")||"?"));rw("Request #",val("reqNum"));
+    h("Move & Pricing");rw("Pickup date",val("pickupDate"));rw("ACT Time",val("actTime"));rw("Trip Days",val("tripDays"));
+    rw("Total CF",val("totalCF"));rw("Cash / CF",val("cashPerCF")?"$"+val("cashPerCF"):"");rw("Card / CF",val("cardPerCF")?"$"+val("cardPerCF"):"");
+    rw("Packing Estimate",val("packingEstimate")?"$"+val("packingEstimate"):"");rw("Discount",val("discount")?"$"+val("discount"):"");
+    rw("Deposit",val("deposit")?"$"+val("deposit"):"");rw("Grand Total (Cash)",val("grandCash")?"$"+val("grandCash"):"");rw("Grand Total (Card)",val("grandCard")?"$"+val("grandCard"):"");
+    h("Storage");rw("Location",storageText());rw("Unit",val("unit"));rw("First month free",val("firstMonthFree"));
+    rw("Price / CF",val("storageRate")?"$"+val("storageRate"):"");rw("Estimated CF",val("storageCF"));rw("Monthly Fee",$("monthlyFee").textContent);
+    rw("Upfront Payments",val("upfrontPayments"));rw("Fee on Spot",val("feeOnSpot")?"$"+val("feeOnSpot"):"");
+    h("Delivery & Crew");rw("FAD",val("fad"));rw("Time Frame",val("deliveryTimeFrame"));rw("Delivery type",val("delType"));
+    rw("Crew (pickup)",val("crewPickup"));rw("Crew (delivery)",val("crewDelivery"));rw("Foreman",val("foreman"));rw("Carrier",val("carrier"));
+    h("Inventory ("+$("totInv").textContent+" total)");
+    ln("Furniture / Items ("+$("totFurn").textContent+"):");var furn=readList("furnList");if(furn.length)furn.forEach(function(i){ln("   • "+i.name+" — "+i.qty);});else ln("   —");
+    ln("Boxes / Totes ("+$("totBox").textContent+"):");var box=readList("boxList");if(box.length)box.forEach(function(i){ln("   • "+i.name+" — "+i.qty);});else ln("   —");
+    ln("Packing Material:");var pack=readList("packList");if(pack.length)pack.forEach(function(i){ln("   • "+i.name+" — "+i.qty);});else ln("   —");
+    if(val("notes"))ln("Notes: "+val("notes"));
+    h("Terms Acceptance & Signatures");
+    ln("Customer acknowledgement: "+($("ackBox").checked?"ACCEPTED — read and agreed to Storage Terms & Conditions":"NOT accepted"));y+=6;need(120);
+    var colW=(W-M-M-24)/2,sigH=70;var cust=padCust?padCust.data():"",rep=padRep?padRep.data():"";
+    try{if(cust)doc.addImage(cust,"PNG",M,y,colW,sigH);}catch(e){}try{if(rep)doc.addImage(rep,"PNG",M+colW+24,y,colW,sigH);}catch(e){}
+    y+=sigH+4;doc.setDrawColor(40);doc.line(M,y,M+colW,y);doc.line(M+colW+24,y,W-M,y);y+=13;
+    doc.setFont("helvetica","normal");doc.setFontSize(9);
+    doc.text("Customer: "+(val("custSignName")||"")+"   Date: "+dstr,M,y);doc.text("Representative: "+(val("repSignName")||"")+"   Date: "+dstr,M+colW+24,y);
+    return doc.output("blob");
+  }
+  function downloadPDF(){var blob=genPDFBlob();if(!blob){toast("PDF library still loading — try again");return null;}
+    var name="LD-Storage-"+(val("custName")||"Contract").replace(/[^a-z0-9]+/gi,"_")+".pdf";var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);return{blob:blob,name:name};}
+
+  var tt;function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("show");},2400);}
+  function copySummary(){var text=buildSummary();
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast("Summary copied");},function(){fb(text);});}else fb(text);
+    function fb(t){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Summary copied");}catch(e){toast("Press ⌘/Ctrl+C to copy");}document.body.removeChild(ta);}}
+  $("copyBtn").addEventListener("click",copySummary);
+  $("pdfBtn").addEventListener("click",function(){if(downloadPDF())toast("PDF downloaded");});
+  $("printBtn").addEventListener("click",function(){window.print();});
+
+  function settings(){return LS.get("zz1_settings")||LS.get("zz_settings")||{};}
+  function sendEmail(){
+    var s=settings();var key=(s.key||"").trim();
+    var subject="LD Storage Contract — "+(val("custName")||"Customer")+" ("+(val("origState")||"?")+"-"+(val("destState")||"?")+")"+(val("jobCode")?" — "+val("jobCode"):"");
+    var body=buildSummary();
+    if(!key){if(confirm("No Web3Forms key set yet.\n\nTap OK to open the iPad Mail app pre-filled instead, or Cancel to add a key in Settings.")){
+        var to=s.team||val("custEmail")||"";window.location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+      }else openSheet();return;}
+    toast("Sending…");var pdf=genPDFBlob();
+    function post(withAttach){var fd=new FormData();
+      fd.append("access_key",key);fd.append("subject",subject);fd.append("from_name",s.from||"Zip to Zip — LD Storage");
+      if(val("custEmail"))fd.append("replyto",val("custEmail"));fd.append("message",body);
+      fd.append("Customer",val("custName"));fd.append("Job Code",val("jobCode"));fd.append("Route",(val("origState")||"?")+"-"+(val("destState")||"?"));
+      fd.append("Grand Total Cash",val("grandCash"));fd.append("Grand Total Card",val("grandCard"));fd.append("Total Inventory",$("totInv").textContent);fd.append("botcheck","");
+      if(withAttach&&pdf)fd.append("attachment",pdf,"LD-Storage-"+(val("custName")||"Contract").replace(/[^a-z0-9]+/gi,"_")+".pdf");
+      return fetch("https://api.web3forms.com/submit",{method:"POST",body:fd}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});});}
+    post(true).then(function(res){
+      if(res.ok&&res.j&&res.j.success){toast("✅ Sent"+(pdf?" with PDF":"")+" — check your inbox");}
+      else{post(false).then(function(r2){if(r2.ok&&r2.j&&r2.j.success){toast("✅ Sent (summary). PDF attachments need Web3Forms PRO — downloading PDF here.");downloadPDF();}
+        else{toast("⚠️ Send failed: "+((r2.j&&r2.j.message)||"check key/connection"));}}).catch(function(){toast("⚠️ Network error sending email");});}
+    }).catch(function(){post(false).then(function(r2){if(r2.ok&&r2.j&&r2.j.success){toast("✅ Sent (summary). Downloading PDF here.");downloadPDF();}else{toast("⚠️ Send failed — check key/connection");}}).catch(function(){toast("⚠️ Network error");});});
+  }
+  $("sendBtn").addEventListener("click",sendEmail);
+
+  function openSheet(){$("settings").classList.add("show");$("scrim").classList.add("show");}
+  function closeAll(){$("settings").classList.remove("show");$("scrim").classList.remove("show");}
+  $("settingsBtn").addEventListener("click",function(){var s=settings();$("setKey").value=s.key||"";$("setFrom").value=s.from||"";$("setTeam").value=s.team||"";openSheet();});
+  $("scrim").addEventListener("click",closeAll);
+  document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",closeAll);});
+  $("saveSettings").addEventListener("click",function(){LS.set("zz1_settings",{key:val("setKey"),from:val("setFrom"),team:val("setTeam")});closeAll();toast("Settings saved");});
+
+  $("clearBtn").addEventListener("click",function(){if(!confirm("Clear the whole form?"))return;
+    FIELDS.forEach(function(id){if($(id))$(id).value="";});$("ackBox").checked=false;$("firstMonthFree").value="YES";
+    $("furnList").innerHTML="";$("boxList").innerHTML="";$("packList").innerHTML="";addRow("furnList","","");addRow("boxList","","");addRow("packList","","");
+    if(padCust)padCust.clear();if(padRep)padRep.clear();$("rentedBox").classList.remove("show");
+    recalcStorage();recomputeInv();syncSub();LS.set("zz1_current",getState());toast("Cleared");window.scrollTo({top:0,behavior:"smooth"});});
+
+  function loadSample(){var set=function(id,v){if($(id))$(id).value=v;};
+    set("actTime","2");set("tripDays","0");set("totalCF","257");set("cashPerCF","9.74");set("cardPerCF","12.17");
+    set("packingEstimate","162");set("discount","50");set("deposit","100");set("grandCash","2797");set("grandCard","3559");
+    set("fad","2026-08-20");set("deliveryTimeFrame","0");set("crewPickup","2");set("crewDelivery","2");
+    $("firstMonthFree").value="YES";set("storageRate","0.70");set("storageCF","260");set("upfrontPayments","0");set("feeOnSpot","0.00");
+    $("furnList").innerHTML="";$("boxList").innerHTML="";$("packList").innerHTML="";
+    [["Sofa, 3 Seat",1],["TV Console",1],["Queen/King Bed Frame",1],["Queen Mattress",1],["Queen/King Headboard",1],
+     ["Nightstand",2],["Chair, Bar",2],["Garbage Can",1],["Mirror, Floor",1],['Flat Panel TV 32"-45"',1]].forEach(function(r){addRow("furnList",r[0],r[1]);});
+    [["Medium Box",15]].forEach(function(r){addRow("boxList",r[0],r[1]);});
+    [["Medium Carton Crate (5 CF - 20 CF)",1],["Small Carton Crate (Up To 5 CF)",1],["Mattress Cover (Queen/King)",1],["Roll of Moving Tape",2]].forEach(function(r){addRow("packList",r[0],r[1]);});
+    recalcStorage();recomputeInv();syncSub();LS.set("zz1_current",getState());}
+  $("sampleBtn").addEventListener("click",function(){if(confirm("Load the sample job into the form?")){loadSample();toast("Sample loaded");}});
+
+  // app icon
+  try{var ic=document.createElement("canvas");ic.width=180;ic.height=180;var x=ic.getContext("2d");
+    x.fillStyle="#0b2545";x.fillRect(0,0,180,180);x.fillStyle="#fff";x.font="bold 64px -apple-system,Arial";x.textAlign="center";
+    x.fillText("ZIP",90,86);x.font="bold 22px -apple-system,Arial";x.fillText("STORAGE",90,120);$("appleIcon").href=ic.toDataURL("image/png");}catch(e){}
+
+  var saved=LS.get("zz1_current");
+  if(saved&&saved.fields&&(saved.fields.custName||saved.fields.jobCode||(saved.furn&&saved.furn.length))){setState(saved);}
+  else{addRow("furnList","","");addRow("boxList","","");addRow("packList","","");recomputeInv();}
+  recalcStorage();syncSub();
+
+  window.__app={buildSummary:buildSummary,getState:getState,loadSample:loadSample,sendEmail:sendEmail};
+})();
+</script>
+</body>
+</html>
